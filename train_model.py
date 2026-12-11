@@ -144,11 +144,22 @@ def main():
     with open(ARTIFACTS_DIR / "config.json", "w", encoding="utf-8") as f:
         json.dump(config, f, indent=2)
 
-    # Evaluate on untouched held-out test set
-    print("\n--- Held-Out Test Set Evaluation ---")
+    # Load best checkpoint and export web_weights.json for index.html
     model.load_state_dict(torch.load(model_path, map_location=device))
     model.eval()
 
+    head_layer = model.classifier[1]
+    web_payload = {
+        "config": config,
+        "head_weight": head_layer.weight.detach().cpu().numpy().tolist(),
+        "head_bias": head_layer.bias.detach().cpu().numpy().tolist(),
+    }
+    with open(ARTIFACTS_DIR / "web_weights.json", "w", encoding="utf-8") as f:
+        json.dump(web_payload, f)
+    print(f"Saved web weights to {ARTIFACTS_DIR / 'web_weights.json'}")
+
+    # Evaluate on untouched held-out test set
+    print("\n--- Held-Out Test Set Evaluation ---")
     y_true, y_pred = [], []
     with torch.no_grad():
         for images, labels in test_loader:
